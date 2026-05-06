@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz · CaixaBank Wealth Management · CX Research</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --navy:         #0B1E3D;
+            --navy-mid:     #163260;
+            --white:        #FFFFFF;
+            --off-white:    #F5F4F1;
+            --platinum:     #D6D5D1;
+            --plat-light:   #ECEAE7;
+            --gold:         #C9A96E;
+            --gold-dark:    #A8864A;
+            --text:         #0B1E3D;
+            --text-soft:    #4A607A;
+            --correct-bg:   #EBF4F0;
+            --correct:      #1A6340;
+            --wrong-bg:     #F9ECED;
+            --wrong:        #8B2333;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--off-white);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 20px;
+        }
+
+        .quiz-wrapper {
+            width: 100%;
+            max-width: 660px;
+        }
+
+        /* ── HEADER ── */
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--navy);
+            color: var(--gold);
+            padding: 8px 22px;
+            border-radius: 100px;
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+        }
+
+        .brand-dot {
+            width: 5px;
+            height: 5px;
+            background: var(--gold);
+            border-radius: 50%;
+            opacity: 0.7;
+        }
+
+        /* ── CARD ── */
+        .card {
+            background: var(--white);
+            border-radius: 24px;
+            padding: 52px 56px;
+            box-shadow:
+                0 2px 4px rgba(11,30,61,0.04),
+                0 8px 32px rgba(11,30,61,0.07),
+                0 24px 64px rgba(11,30,61,0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--navy) 0%, var(--gold) 50%, var(--navy) 100%);
+        }
+
+        /* ── PROGRESS ── */
+        .progress-bar {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 40px;
+        }
+
+        .p-dot {
+            height: 3px;
+            flex: 1;
+            border-radius: 100px;
+            background: var(--plat-light);
+            transition: background 0.4s ease;
+        }
+        .p-dot.done   { background: var(--navy); }
+        .p-dot.active { background: var(--gold); }
+
+        /* ── SCORE CHIP ── */
+        .score-chip {
+            position: absolute;
+            top: 28px;
+            right: 36px;
+            background: var(--plat-light);
+            border-radius: 100px;
+            padding: 4px 14px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--text-soft);
+            letter-spacing: 0.3px;
+        }
+
+        /* ── QUESTION ── */
+        .q-label {
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 14px;
+        }
+
+        .q-text {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 23px;
+            font-weight: 500;
+            color: var(--navy);
+            line-height: 1.5;
+            margin-bottom: 30px;
+        }
+
+        /* ── OPTIONS ── */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        .opt-btn {
+            background: var(--off-white);
+            border: 1.5px solid transparent;
+            border-radius: 14px;
+            padding: 15px 18px;
+            text-align: left;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: var(--text);
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            transition: background 0.18s, border-color 0.18s, transform 0.18s;
+        }
+
+        .opt-btn:hover:not(:disabled) {
+            background: var(--plat-light);
+            border-color: var(--platinum);
+            transform: translateY(-1px);
+        }
+
+        .opt-btn:disabled { cursor: default; }
+
+        .opt-letter {
+            width: 26px;
+            height: 26px;
+            min-width: 26px;
+            border-radius: 50%;
+            background: var(--navy);
+            color: var(--white);
+            font-size: 10.5px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 1px;
+            letter-spacing: 0;
+            transition: background 0.2s;
+        }
+
+        .opt-btn.correct             { background: var(--correct-bg); border-color: var(--correct); }
+        .opt-btn.correct .opt-letter { background: var(--correct); }
+        .opt-btn.wrong               { background: var(--wrong-bg); border-color: var(--wrong); opacity: 0.8; }
+        .opt-btn.wrong .opt-letter   { background: var(--wrong); }
+        .opt-btn.dimmed              { opacity: 0.35; }
+
+        /* ── FEEDBACK ── */
+        .feedback-box {
+            background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+            border-radius: 14px;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            display: none;
+            animation: slideUp 0.35s ease;
+        }
+        .feedback-box.show { display: block; }
+
+        .feedback-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 8px;
+        }
+
+        .feedback-text {
+            font-size: 13px;
+            color: rgba(255,255,255,0.86);
+            line-height: 1.65;
+        }
+
+        /* ── NEXT BUTTON ── */
+        .next-btn {
+            background: var(--navy);
+            color: var(--white);
+            border: none;
+            border-radius: 100px;
+            padding: 13px 34px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13.5px;
+            font-weight: 500;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+            letter-spacing: 0.2px;
+        }
+        .next-btn.show { display: inline-flex; }
+        .next-btn:hover {
+            background: var(--navy-mid);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(11,30,61,0.2);
+        }
+
+        /* ── SCREENS ── */
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.4s ease; }
+
+        /* ── INTRO ── */
+        .intro-eyebrow {
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 16px;
+        }
+
+        .intro-title {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 34px;
+            font-weight: 500;
+            color: var(--navy);
+            line-height: 1.28;
+            margin-bottom: 16px;
+        }
+
+        .intro-sub {
+            font-size: 14.5px;
+            color: var(--text-soft);
+            line-height: 1.75;
+            margin-bottom: 36px;
+            max-width: 480px;
+        }
+
+        .start-btn {
+            background: var(--navy);
+            color: var(--white);
+            border: none;
+            border-radius: 100px;
+            padding: 15px 38px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+        }
+        .start-btn:hover {
+            background: var(--navy-mid);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 28px rgba(11,30,61,0.18);
+        }
+
+        .intro-meta {
+            margin-top: 18px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11.5px;
+            color: var(--platinum);
+        }
+
+        /* ── FINAL ── */
+        .final-ring {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 28px;
+            position: relative;
+        }
+        .final-ring::after {
+            content: '';
+            position: absolute;
+            inset: -5px;
+            border-radius: 50%;
+            border: 1.5px solid var(--gold);
+            opacity: 0.45;
+        }
+        .final-score-num {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 34px;
+            font-weight: 500;
+            color: var(--white);
+        }
+
+        .final-title {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 28px;
+            font-weight: 500;
+            color: var(--navy);
+            text-align: center;
+            margin-bottom: 12px;
+            line-height: 1.3;
+        }
+
+        .final-message {
+            font-size: 13.5px;
+            color: var(--text-soft);
+            text-align: center;
+            line-height: 1.75;
+            margin-bottom: 32px;
+        }
+
+        .contact-card {
+            background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+            border-radius: 18px;
+            padding: 28px 32px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .contact-name {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--white);
+            margin-bottom: 4px;
+        }
+
+        .contact-role {
+            font-size: 10.5px;
+            color: var(--gold);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 22px;
+        }
+
+        .contact-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .c-btn {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(201,169,110,0.35);
+            color: var(--white);
+            border-radius: 100px;
+            padding: 10px 22px;
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s, border-color 0.2s;
+            text-decoration: none;
+            font-family: 'Inter', sans-serif;
+        }
+        .c-btn:hover {
+            background: rgba(201,169,110,0.18);
+            border-color: var(--gold);
+        }
+
+        .restart-btn {
+            background: var(--plat-light);
+            color: var(--navy);
+            border: none;
+            border-radius: 100px;
+            padding: 11px 28px;
+            font-family: 'Inter', sans-serif;
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+            margin: 0 auto;
+        }
+        .restart-btn:hover { background: var(--platinum); }
+
+        .final-cta-row {
+            display: flex;
+            justify-content: center;
+        }
+
+        /* ── SPECIAL Q5 LABEL ── */
+        .final-q-pill {
+            display: inline-block;
+            background: linear-gradient(90deg, var(--gold-dark), var(--gold));
+            color: var(--navy);
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 4px 14px;
+            border-radius: 100px;
+            margin-bottom: 14px;
+        }
+
+        /* ── ANIMATIONS ── */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── FOOTER ── */
+        .footer {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 10.5px;
+            color: #9AABB8;
+            letter-spacing: 0.6px;
+        }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 560px) {
+            .card { padding: 36px 24px; }
+            .q-text { font-size: 19px; }
+            .intro-title { font-size: 26px; }
+            .score-chip { top: 18px; right: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-wrapper">
+
+    <div class="header">
+        <div class="brand-badge">
+            <span class="brand-dot"></span>
+            CaixaBank Wealth Management
+            <span class="brand-dot"></span>
+        </div>
+    </div>
+
+    <div class="card">
+
+        <!-- ══ INTRO ══ -->
+        <div class="screen active" id="screen-intro">
+            <div class="intro-eyebrow">Customer Experience Research</div>
+            <div class="intro-title">¿Reconoces el perfil<br>que necesita tu equipo?</div>
+            <div class="intro-sub">
+                Cinco preguntas sobre la estrategia de retención de CaixaBank Wealth Management
+                y el perfil que puede llevarla al siguiente nivel.
+            </div>
+            <button class="start-btn" onclick="startQuiz()">
+                Comenzar
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </button>
+            <div class="intro-meta">
+                <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.5"/><path d="M8 5v3l1.5 1.5"/></svg>
+                5 preguntas &nbsp;·&nbsp; 3 minutos
+            </div>
+        </div>
+
+        <!-- ══ QUIZ ══ -->
+        <div class="screen" id="screen-quiz">
+            <div class="score-chip" id="score-chip">0 / 0</div>
+            <div class="progress-bar" id="progress-bar"></div>
+            <div class="q-label" id="q-label">Pregunta 1 de 5</div>
+            <div class="q-text" id="q-text"></div>
+            <div class="options" id="options"></div>
+            <div class="feedback-box" id="feedback-box">
+                <div class="feedback-label">Por qué esta es la clave</div>
+                <div class="feedback-text" id="feedback-text"></div>
+            </div>
+            <button class="next-btn" id="next-btn" onclick="nextQuestion()">
+                <span id="next-label">Siguiente</span>
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </button>
+        </div>
+
+        <!-- ══ FINAL ══ -->
+        <div class="screen" id="screen-final">
+            <div class="final-ring">
+                <div class="final-score-num" id="final-score-num">4/5</div>
+            </div>
+            <div class="final-title" id="final-title">Visión clara. Decisión evidente.</div>
+            <div class="final-message" id="final-message"></div>
+            <div class="contact-card">
+                <div class="contact-name">Daniela Silveira Simao</div>
+                <div class="contact-role">CX Designer &amp; UX Researcher · PhD · AI</div>
+                <div class="contact-buttons">
+                    <a href="https://www.linkedin.com/in/daniela-simao/" class="c-btn" target="_blank">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                        LinkedIn
+                    </a>
+                    <a href="mailto:uxdaniela@gmail.com" class="c-btn">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        Escribir
+                    </a>
+                </div>
+            </div>
+            <div class="final-cta-row">
+                <button class="restart-btn" onclick="restartQuiz()">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M13.5 8A5.5 5.5 0 112.5 5M2.5 2v3h3"/></svg>
+                    Repetir quiz
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="footer">CX Research · Banca Privada · Wealth Management</div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+    {
+        label: "Pregunta 1 de 5",
+        q: "La Mesa de Asesoramiento de CaixaBank creció un 25% en 2025, alcanzando 10.856 clientes. Para identificar qué genera esa fidelización y cómo replicarla en segmentos emergentes, ¿qué perfil investigador necesita el equipo?",
+        opts: [
+            "Una experta en dashboards automáticos y análisis de datos de plataformas digitales.",
+            "Alguien con rigor científico de PhD, experiencia CX y capacidad de convertir complejidad en decisiones estratégicas.",
+            "Un perfil junior con energía y disposición para aprender el sector financiero desde cero.",
+            "Una analista especializada exclusivamente en métricas cuantitativas de satisfacción (NPS, CSAT)."
+        ],
+        correct: 1,
+        fb: "Daniela acumula 15+ años de investigación científica de alto impacto (PhD, ICM-CSIC), dominio estadístico avanzado y formación CX/UXR con IA. Genera conocimiento real — no solo métricas — y sabe exactamente cómo transformarlo en estrategia de retención."
+    },
+    {
+        label: "Pregunta 2 de 5",
+        q: "CaixaBank acaba de lanzar GlobalView (abril 2026), primera plataforma que agrega patrimonio de múltiples bancos para clientes con +4M€. Para investigar cómo adoptan este servicio los clientes UHNW, ¿qué capacidad es determinante?",
+        opts: [
+            "Conocimiento técnico profundo de APIs de agregación financiera y arquitectura de datos.",
+            "Certificación en metodologías Design Sprint y experiencia en prototipado ágil.",
+            "Relacionarse con perfiles de alta exigencia con la discreción, sofisticación y escucha activa que merecen.",
+            "Experiencia exclusiva en investigación de banca privada suiza o anglosajona."
+        ],
+        correct: 2,
+        fb: "Daniela gestionó clientes VIP como CEO de su propio negocio y como KAM de grandes cuentas B2B en sectores de alta exigencia. Se mueve en entornos premium con naturalidad. Discreción, elegancia y empatía son su segunda naturaleza — y exactamente lo que GlobalView necesita."
+    },
+    {
+        label: "Pregunta 3 de 5",
+        q: "CaixaBank quiere capturar a Millennials y Gen Z en la mayor transferencia patrimonial de la historia (+17% crecimiento en 25-45 años). ¿Qué perfil puede conectar emocionalmente con estos clientes sin perder la solidez analítica que el negocio exige?",
+        opts: [
+            "Una native digital con background exclusivo en UX de apps móviles y gamificación financiera.",
+            "Un investigador senior bancario con +20 años de experiencia en productos financieros tradicionales.",
+            "Un experto en marketing de contenidos para redes sociales y comunidades de inversión.",
+            "Alguien que combine pensamiento científico, AI Design, experiencia CX y que hable cuatro idiomas — dentro y fuera del sector."
+        ],
+        correct: 3,
+        fb: "Daniela es PhD científica, AI Design Engineer, KAM B2B y diseñadora CX. Habla español (bilingüe), portugués, inglés e italiano. Entiende al cliente tradicional y al digital native con igual profundidad — sin sacrificar el rigor analítico que el negocio necesita."
+    },
+    {
+        label: "Pregunta 4 de 5",
+        q: "El equipo de Producto necesita optimizar Advisory GPS con 2.500 clientes activos. Los insights deben transformarse en prioridades claras para los stakeholders de Banca Privada. ¿Cómo convierte esto un investigador CX de alto nivel?",
+        opts: [
+            "Entregando un informe técnico exhaustivo de 80 páginas con toda la metodología detallada.",
+            "Implementando directamente las mejoras en prototipo sin pasar por validación de stakeholders.",
+            "Organizando una semana de workshops con todos los equipos implicados simultáneamente.",
+            "Combinando design thinking para priorizar con data storytelling para presentar — de lo complejo a lo accionable."
+        ],
+        correct: 3,
+        fb: "Daniela publicó investigación científica de impacto, imparte clases y workshops, y domina el data storytelling. Convierte la complejidad en claridad. Los directivos de CaixaBank recibirán lo que necesitan: foco, dirección y confianza para actuar."
+    },
+    {
+        label: null, // special: final q
+        q: "Has descubierto el perfil que CaixaBank Wealth Management necesita para su investigación CX. ¿Cuál es el siguiente paso más inteligente?",
+        opts: [
+            "Guardar este quiz en favoritos y compartirlo en la próxima reunión de equipo.",
+            "Reenviar el CV de Daniela a Recursos Humanos y esperar el proceso estándar.",
+            "Organizar un comité interno para evaluar el perfil con todos los stakeholders implicados.",
+            "Proponer un café de 20 minutos con el líder de CX Research o el Product Manager de Banca Privada — porque algunas conversaciones valen más que mil procesos de selección."
+        ],
+        correct: 3,
+        fb: "La mejor investigación de cliente empieza con una buena conversación. Daniela está lista para tenerla.",
+        isFinal: true
+    }
+];
+
+let current = 0;
+let score   = 0;
+let answered = false;
+
+function startQuiz() {
+    showScreen('screen-quiz');
+    renderQ();
+}
+
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+function buildProgress() {
+    const bar = document.getElementById('progress-bar');
+    bar.innerHTML = '';
+    QUESTIONS.forEach((_, i) => {
+        const d = document.createElement('div');
+        d.className = 'p-dot' +
+            (i < current  ? ' done'   : '') +
+            (i === current ? ' active' : '');
+        bar.appendChild(d);
+    });
+}
+
+function renderQ() {
+    answered = false;
+    const q = QUESTIONS[current];
+
+    // Label
+    const lbl = document.getElementById('q-label');
+    if (q.isFinal) {
+        lbl.innerHTML = '<span class="final-q-pill">La pregunta que importa</span>';
+    } else {
+        lbl.textContent = q.label;
+        lbl.className = 'q-label';
+    }
+
+    document.getElementById('q-text').textContent = q.q;
+    document.getElementById('score-chip').textContent = `${score} / ${current}`;
+
+    const opts = document.getElementById('options');
+    opts.innerHTML = '';
+    ['A','B','C','D'].forEach((letter, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.innerHTML = `<span class="opt-letter">${letter}</span><span>${q.opts[i]}</span>`;
+        btn.onclick = () => selectAnswer(i);
+        opts.appendChild(btn);
+    });
+
+    document.getElementById('feedback-box').classList.remove('show');
+    const nb = document.getElementById('next-btn');
+    nb.classList.remove('show');
+    document.getElementById('next-label').textContent =
+        current === QUESTIONS.length - 1 ? 'Ver resultado' : 'Siguiente';
+
+    buildProgress();
+}
+
+function selectAnswer(idx) {
+    if (answered) return;
+    answered = true;
+
+    const q    = QUESTIONS[current];
+    const btns = document.querySelectorAll('.opt-btn');
+
+    btns.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correct)                 btn.classList.add('correct');
+        else if (i === idx && i !== q.correct) btn.classList.add('wrong');
+        else                                   btn.classList.add('dimmed');
+    });
+
+    if (idx === q.correct) score++;
+
+    document.getElementById('feedback-text').textContent = q.fb;
+    document.getElementById('feedback-box').classList.add('show');
+    document.getElementById('next-btn').classList.add('show');
+    document.getElementById('score-chip').textContent = `${score} / ${current + 1}`;
+}
+
+function nextQuestion() {
+    current++;
+    if (current >= QUESTIONS.length) showFinal();
+    else renderQ();
+}
+
+function showFinal() {
+    showScreen('screen-final');
+    document.getElementById('final-score-num').textContent = `${score}/${QUESTIONS.length}`;
+
+    let title, msg;
+    if (score === 5) {
+        title = "Visión perfecta. Ahora la decisión es fácil.";
+        msg   = "Has identificado con precisión lo que hace única a Daniela: rigor científico de nivel PhD, empatía con el cliente VIP, inteligencia artificial y la capacidad de convertir datos en estrategia. Este perfil no es frecuente. Una conversación puede confirmar lo que ya sabes.";
+    } else if (score >= 3) {
+        title = "Muy buen ojo para el talento.";
+        msg   = "Has reconocido lo que diferencia a un investigador CX extraordinario de uno bueno. El perfil que necesitas existe — y está disponible para una conversación de 20 minutos.";
+    } else {
+        title = "El perfil sorprende. Y eso es exactamente lo que lo hace valioso.";
+        msg   = "Lo mejor del talento transversal es que no encaja en los moldes conocidos. Daniela tampoco. Una conversación de 20 minutos puede cambiar esa percepción.";
+    }
+
+    document.getElementById('final-title').textContent  = title;
+    document.getElementById('final-message').textContent = msg;
+}
+
+function restartQuiz() {
+    current  = 0;
+    score    = 0;
+    answered = false;
+    showScreen('screen-intro');
+}
+</script>
+
+</body>
+</html>
